@@ -1,6 +1,7 @@
 import * as THREE from './vendor/three.js';
+import {createEntrance} from './entrance.js';
 
-export function mountGallery(host, works, onOpen, onMove) {
+export function mountGallery(host, works, onOpen, onMove, onDepart, onArrive) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#f4eddf');
   const renderer = new THREE.WebGLRenderer({antialias:true});
@@ -47,19 +48,20 @@ export function mountGallery(host, works, onOpen, onMove) {
   const ceiling=4.70;
   const point=value=>layout.getPointAt(wrap(value));
   const nearEntry=.995;
+  const gateStart=0, gateEnd=12, gateHeight=3.46;
   function section(t, offset, height) {
     const center=point(t);
     const tangent=layout.getTangentAt(wrap(t));
     return new THREE.Vector3(center.x-tangent.z*offset,height,center.z+tangent.x*offset);
   }
-  function ribbon(first,second,color,map=null) {
+  function ribbon(first,second,color,map=null,start=0,end=samples) {
     const positions=[],uvs=[],indices=[];
-    for(let i=0;i<=samples;i++){
+    for(let i=start;i<=end;i++){
       const t=i/samples;
       positions.push(...section(t,...first),...section(t,...second));
       uvs.push(t,0,t,1);
-      if(i>0){
-        const n=i*2;
+      if(i>start){
+        const n=(i-start)*2;
         indices.push(n-2,n-1,n,n,n-1,n+1);
       }
     }
@@ -108,11 +110,21 @@ export function mountGallery(host, works, onOpen, onMove) {
   const walls=[];
   for(const side of [-1,1]){
     const offset=halfWidth*side;
-    walls.push(ribbon([offset,0],[offset,ceiling],'white',wallSurface(side)));
-    ribbon([offset-side*.025,0],[offset-side*.025,.096],'#6c5040');
+    const finish=wallSurface(side);
+    if(side===1){
+      walls.push(ribbon([offset,0],[offset,ceiling],'white',finish,gateEnd));
+      walls.push(ribbon([offset,gateHeight],[offset,ceiling],'#e7d3ba',null,gateStart,gateEnd));
+    }else{
+      walls.push(ribbon([offset,0],[offset,ceiling],'white',finish));
+    }
+    ribbon([offset-side*.025,0],[offset-side*.025,.096],'#6c5040',null,side===1?gateEnd:0);
     ribbon([offset-side*.095,ceiling-.32],[offset-side*.095,ceiling-.26],'#9a7760');
     ribbon([offset-side*.12,ceiling-.26],[offset-side*.12,ceiling-.22],'#fff0ca');
   }
+  const entrance=createEntrance(
+    scene,section(gateStart/samples,halfWidth,0),section(gateEnd/samples,halfWidth,0),
+    gateHeight,texture,textureLoader,works,()=>{dirty=true;}
+  );
   const floor=texture(3072,320,(ctx,w,h)=>{
     const gradient=ctx.createLinearGradient(0,0,0,h);
     for(const [p,c] of [[0,'#a48b77'],[.18,'#c7b29b'],[.48,'#dfcdb4'],[.77,'#cbb6a0'],[1,'#a58973']])gradient.addColorStop(p,c);
@@ -259,7 +271,43 @@ export function mountGallery(host, works, onOpen, onMove) {
 
   let position=0, goal=0, yaw=0, yawGoal=0, pitch=0, pitchGoal=0, drag=null, dirty=true;
   const clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
+  const smooth=t=>t*t*(3-2*t);
+  let arrival=null, within=false;
+  function enter(){
+    if(arrival!==null||within)return;
+    onDepart();
+    if(reducedMotion.matches){
+      finishEntry();
+      return;
+    }
+    arrival=performance.now();
+    dirty=true;
+  }
+  function finishEntry(){
+    entrance.open(1);
+    within=true;
+    arrival=null;
+    position=goal=.052;
+    onMove(5);
+    onArrive();
+    dirty=true;
+  }
+  function returnToDoor(){
+    arrival=null;
+    within=false;
+    entrance.open(0);
+    position=goal=0;
+    yaw=yawGoal=pitch=pitchGoal=0;
+    onMove(0);
+    dirty=true;
+  }
+  function isDoor(event){
+    const box=renderer.domElement.getBoundingClientRect();
+    ray.setFromCamera(new THREE.Vector2((event.clientX-box.left)/box.width*2-1,1-(event.clientY-box.top)/box.height*2),camera);
+    return ray.intersectObjects(entrance.hits,false).length>0;
+  }
   function move(progress, faceForward=false) {
+    if(!within)return;
     const lap=Math.round(goal-progress/100);
     goal=lap+progress/100;
     if(faceForward){yawGoal=0;pitchGoal=0;}
@@ -284,11 +332,15 @@ export function mountGallery(host, works, onOpen, onMove) {
     move(goal*100+clamp(delta,-220,220)*.036);
   },{passive:false});
   renderer.domElement.addEventListener('pointerdown',event=>{
-    if(!event.isPrimary||event.button!==0)return;
+    if(!within||!event.isPrimary||event.button!==0)return;
     drag={id:event.pointerId,x:event.clientX,y:event.clientY,yaw:yawGoal,pitch:pitchGoal,goal,moved:false,axis:null};
     renderer.domElement.setPointerCapture(event.pointerId);
   });
   renderer.domElement.addEventListener('pointermove',event=>{
+    if(!within){
+      if(event.pointerType==='mouse')renderer.domElement.style.cursor=arrival===null&&isDoor(event)?'pointer':'default';
+      return;
+    }
     if(!drag){
       if(event.pointerType==='mouse')renderer.domElement.style.cursor=pick(event)==null?'grab':'pointer';
       return;
@@ -306,6 +358,10 @@ export function mountGallery(host, works, onOpen, onMove) {
     }
   });
   renderer.domElement.addEventListener('pointerup',event=>{
+    if(!within){
+      if(event.isPrimary&&arrival===null&&isDoor(event))enter();
+      return;
+    }
     if(event.pointerId!==drag?.id)return;
     const selected=drag.moved?null:pick(event);
     drag=null;
@@ -319,22 +375,51 @@ export function mountGallery(host, works, onOpen, onMove) {
     ray.setFromCamera(new THREE.Vector2((event.clientX-box.left)/box.width*2-1,1-(event.clientY-box.top)/box.height*2),camera);
     return ray.intersectObjects([...walls,...hits],false)[0]?.object.userData.workId;
   }
-  function render(){
+  function galleryAim(t,lateral){
+    const lookOffset=camera.aspect<1?.67:.15;
+    return section(t+.046,lookOffset,2.04).sub(section(t,lateral,2.04)).normalize();
+  }
+  function renderFoyer(now){
+    const mobile=camera.aspect<1;
+    const start=entrance.at(mobile?-.22:-1.38,2.04,mobile?7.15:6.82);
+    const target=entrance.at(mobile?0:-.69,2.04,-.25);
+    const direction=target.sub(start).normalize();
+    camera.position.copy(start);
+    if(arrival!==null){
+      const elapsed=now-arrival;
+      const door=smooth(clamp(elapsed/740,0,1));
+      entrance.open(door);
+      const progress=smooth(clamp((elapsed-330)/2240,0,1));
+      const end=nearEntry+.052;
+      const entryPath=new THREE.CubicBezierCurve3(
+        start,entrance.at(0,2.04,3.35),entrance.at(.08,2.04,-3.20),section(end,-.23,2.04)
+      );
+      camera.position.copy(entryPath.getPoint(progress));
+      direction.lerp(galleryAim(end,-.23),smooth(clamp((progress-.55)/.45,0,1)));
+      if(elapsed>=2570)finishEntry();
+    }
+    camera.rotation.set(-.06,Math.atan2(-direction.x,-direction.z),0);
+    renderer.render(scene,camera);
+    dirty=arrival!==null||within;
+  }
+  function render(now=performance.now()){
     requestAnimationFrame(render);
     if(!dirty||!host.clientWidth)return;
+    if(!within){
+      renderFoyer(now);
+      return;
+    }
     const ease=reducedMotion.matches?1:.13;
     position+=(goal-position)*ease;
     yaw+=(yawGoal-yaw)*ease;
     pitch+=(pitchGoal-pitch)*ease;
     const t=nearEntry+position;
     camera.position.copy(section(t,-.23,2.04));
-    const lookOffset=camera.aspect<1?.67:.15;
-    const view=section(t+.046,lookOffset,2.04).sub(camera.position);
-    const heading=Math.atan2(-view.x,-view.z);
-    camera.rotation.set(pitch-.06,heading+yaw,0);
+    const direction=galleryAim(t,-.23);
+    camera.rotation.set(pitch-.06,Math.atan2(-direction.x,-direction.z)+yaw,0);
     renderer.render(scene,camera);
     dirty=Math.abs(position-goal)+Math.abs(yaw-yawGoal)+Math.abs(pitch-pitchGoal)>.0001;
   }
   render();
-  return {move};
+  return {move,enter,returnToDoor};
 }

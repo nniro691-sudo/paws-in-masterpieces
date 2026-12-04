@@ -1,4 +1,4 @@
-import {mountGallery} from './gallery.js?v=expanded-gallery';
+import {mountGallery} from './gallery.js?v=gallery-entrance';
 
 const previousWorks = [
   ['柠檬与蓝格布','Lemons on Gingham','清爽的柠檬和蓝色格纹，把午后的光留在桌上。',129],
@@ -64,6 +64,7 @@ const [whiteCat,...newExhibits] = works.slice(petEnd);
 exhibition[1] = whiteCat;
 exhibition.push(...newExhibits);
 document.getElementById('workCount').textContent = '共 '+exhibition.length+' 件作品';
+document.getElementById('entryCount').textContent = exhibition.length+' 幅猫狗名画与一座曲线展厅';
 
 const options = {
   size:{label:'尺寸',choices:[['small','21 × 28 cm',0],['medium','30 × 40 cm',60],['large','45 × 60 cm',150]]},
@@ -95,16 +96,40 @@ function showProgress(percent){
   progress=percent;
   el('route').value=percent;
   el('where').textContent=percent===0?'展厅入口':percent+'% · 环廊漫游';
-  document.querySelector('.intro').classList.toggle('compact',percent>0);
+
 }
 function advance(delta){gallery?.move(progress+delta);}
-el('home').onclick=()=>{setTab(false);gallery?.move(0,true);};
+const entrancePanel=document.querySelector('.intro');
+const tourControls=document.querySelector('.tour');
+function showEntrance(){
+  setTab(false);
+  if(!gallery)return;
+  gallery.returnToDoor();
+  el('walk').classList.remove('insidemode','entering');
+  entrancePanel.hidden=false;
+  el('enter').disabled=false;
+  tourControls.hidden=true;
+  el('reset').hidden=true;
+}
+function startEntry(){
+  el('walk').classList.add('entering');
+  el('enter').disabled=true;
+}
+function finishEntry(){
+  el('walk').classList.remove('entering');
+  el('walk').classList.add('insidemode');
+  entrancePanel.hidden=true;
+  tourControls.hidden=false;
+  el('reset').hidden=false;
+  if(!el('walk').hidden&&!basket.open)el('route').focus({preventScroll:true});
+}
+el('home').onclick=showEntrance;
 el('walkTab').onclick=()=>setTab(false);
 el('listTab').onclick=()=>setTab(true);
 el('fallback').onclick=()=>setTab(true);
-el('enter').onclick=()=>advance(4);
+el('enter').onclick=()=>gallery?.enter();
 el('route').oninput=event=>gallery?.move(Number(event.target.value));
-el('reset').onclick=()=>gallery?.move(0,true);
+el('reset').onclick=showEntrance;
 el('prev').onclick=()=>advance(-5);
 el('next').onclick=()=>advance(5);
 document.addEventListener('keydown',event=>{
@@ -208,7 +233,7 @@ function notify(message){
 persist();
 showProgress(0);
 try{
-  gallery=mountGallery(el('scene'),exhibition,openProduct,showProgress);
+  gallery=mountGallery(el('scene'),exhibition,openProduct,showProgress,startEntry,finishEntry);
 }catch{
   el('sceneError').hidden=false;
   document.querySelector('.intro').hidden=true;
