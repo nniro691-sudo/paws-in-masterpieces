@@ -1,4 +1,4 @@
-import {mountGallery} from './gallery.js?v=flush-frames';
+import {mountGallery} from './gallery.js?v=expanded-gallery';
 
 const previousWorks = [
   ['柠檬与蓝格布','Lemons on Gingham','清爽的柠檬和蓝色格纹，把午后的光留在桌上。',129],
@@ -43,6 +43,15 @@ const newPetWorks = [
   ['雾海边的牧羊犬','Wanderer above the Sea of Fog','一只穿深绿外套的边牧立在岩石上，背对观者，望着弗里德里希画里那样翻涌的雾海。',179],
   ['丛林里的橘猫梦','A Tabby’s Jungle Dream','橘猫卧在红色躺椅上，周围层层叠叠的热带叶片，取意于亨利·卢梭的《梦》。',169],
   ['星期天的贵宾犬','Poodle on a Sunday Afternoon','黑色贵宾犬站在河岸草地上，远处的阳伞和树影被修拉式的小色点织在一起。',159],
+  ['创造猫咪','The Creation of Cats','两只猫隔着一小片天空伸出前爪，爪尖几乎碰到一起。构图取意于米开朗琪罗的《创造亚当》。',189],
+  ['倒牛奶的猫咪','The Milkmaid Cat','围蓝色围裙的橘白猫从陶罐倒出细细一线牛奶，窗光照过桌上的面包。灵感来自维米尔。',169],
+  ['骤雨中的柴犬','Shiba Dogs in the Sudden Shower','两只撑伞的柴犬穿过木桥，斜雨和深蓝的河水取意于歌川广重的《大桥骤雨》。',169],
+  ['X 夫人猫','Madame X Cat','灰猫穿着黑色晚礼服侧身站立。单纯的深色轮廓与暖灰背景，回应萨金特的肖像《X 夫人》。',179],
+  ['举旗的小梗犬','The Flag-Bearing Terrier','一只白色小梗犬举起三色旗，从烟雾和暖光里走出来。灵感来自德拉克洛瓦。',169],
+  ['星夜里的黑猫','Black Cat under the Starry Night','长毛黑猫坐在石墙上看星星，蓝色夜空翻卷成漩涡。灵感来自梵高的《星夜》。',189],
+  ['宫娥里的贵宾犬','The Poodle in Las Meninas','戴丝绒蝴蝶结的白贵宾犬站在西班牙宫殿的光里，两侧的小狗从暗处探出头。灵感来自委拉斯开兹。',179],
+  ['铁路边的猫与狗','Cat and Dog by the Railway','三花猫捧着一本合上的书，身旁的小狗望向铁栏外的蒸汽。灵感来自马奈的《铁路》。',169],
+  ['阿尔诺芬尼猫夫妇','The Arnolfini Cats','一对长毛猫在吊灯与圆镜下牵着前爪，脚边还有一只小狗。构图取意于扬·凡·艾克。',189],
 ];
 
 const works = [...previousWorks,...shapesOfLight,...petWorks,...newPetWorks].map(([name,english,description,price],id)=>({
