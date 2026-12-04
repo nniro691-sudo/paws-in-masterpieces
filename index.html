@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>日光陈列室 · 名画有爪</title><meta name="description" content="名画有爪，猫与狗的世界名画展。漫游展厅，挑选和装裱你喜欢的艺术微喷。"><link rel="stylesheet" href="style.css?v=paws-title"></head>
+<body>
+<header class="bar">
+  <button id="home" class="brand" aria-label="日光陈列室首页"><span class="sun" aria-hidden="true">✳</span><span>SUNROOM<small>日光陈列室</small></span></button>
+  <nav aria-label="浏览方式"><button id="walkTab" aria-pressed="true">漫游展厅</button><button id="listTab" aria-pressed="false">作品目录</button></nav>
+  <button class="bag" id="bag"><span aria-hidden="true">▱</span> 购物袋 <b id="count">0</b></button>
+</header>
+<main>
+  <section id="walk" aria-label="名画有爪三维展厅">
+    <div id="scene"></div>
+    <div id="sceneError" hidden>当前浏览器无法打开三维展厅。<button id="fallback">浏览作品目录</button></div>
+    <span class="exhibit"><i></i> 正在展出 <span>／</span> 名画有爪</span>
+    <button id="reset" class="reset" title="回到入口" aria-label="回到入口">⌂</button>
+    <div class="intro">
+      <div class="intro-heading">
+        <p class="intro-english" lang="en">Paws in Masterpieces</p>
+        <div class="title-line"><h1>名画有爪</h1><span class="paw-seal" aria-hidden="true"></span></div>
+        <p class="intro-desc">猫与狗的世界名画展</p>
+      </div>
+      <button id="enter">开始逛展</button>
+    </div>
+    <div class="tour">
+      <div class="tour-controls"><button id="prev" aria-label="后退">−</button><div><span id="where">展厅入口</span><input id="route" aria-label="展厅漫游进度" type="range" min="0" max="99" value="0"></div><button id="next" aria-label="前进">＋</button></div>
+      <p><span class="desktop">滚轮移动 · 拖动环顾 · 点击画作</span><span class="mobile">上下滑动前进后退 · 左右滑动环顾</span></p>
+    </div>
+  </section>
+  <section id="catalog" hidden><div class="catalog-heading"><div><p>名画有爪 <span lang="en">Paws in Masterpieces</span></p><h1>作品目录</h1></div><span id="workCount"></span></div><div id="grid"></div></section>
+</main>
+<dialog id="product" aria-labelledby="title"><button class="close" data-close aria-label="关闭">×</button><div id="productBody"></div></dialog>
+<dialog id="basket" aria-labelledby="basketTitle"><button class="close" data-close aria-label="关闭">×</button><h2 id="basketTitle">购物袋</h2><div id="basketBody"></div></dialog>
+<div id="toast" role="status"></div>
+<script type="module" src="app.js?v=flush-frames"></script>
+</body>
+</html>
